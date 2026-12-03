@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CRM кондитерской · Сценарий заказа</title><style>
+:root{color-scheme:light;--bg:#edf3f3;--ink:#162c35;--muted:#415761;--line:#c7dadb;--active:#0c695c;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}.shell{max-width:62rem;margin:auto;padding:clamp(1rem,4vw,2.7rem)}header{border-bottom:1px solid var(--line);margin-bottom:1.6rem;padding-bottom:1.1rem}h1{font-size:clamp(1.7rem,5vw,3rem);line-height:1.1;margin:.6rem 0}h2{font-size:1.4rem;margin:0 0 .6rem}.kicker{text-transform:uppercase;letter-spacing:.08em;font-weight:800;font-size:.81rem;color:var(--active)}p{max-width:62ch}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem;margin:1.1rem 0}.card{padding:1.2rem;background:var(--paper);border:1px solid var(--line);border-radius:1rem}button,select{font:inherit;border:1px solid var(--active);border-radius:.5rem;padding:.53rem .76rem;background:white;color:var(--active);font-weight:650}button:not(:disabled){cursor:pointer}button:disabled{opacity:.45}button[aria-pressed=true],button.primary{background:var(--active);color:#fff}button:focus-visible,select:focus-visible{outline:3px solid #d1813c;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.85rem}.num{font-size:1.55rem;font-weight:750}.note{font-weight:640}.list{padding-left:1.4rem}.list li{padding:.32rem 0}.warn{color:#8f340f}.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:.24rem;margin:.5rem 0 1rem}.slot{min-height:.6rem;border-radius:.2rem;background:#dce7e7}.used{background:#167e6b}.role{display:flex;flex-wrap:wrap;gap:.5rem}small{display:block;color:var(--muted)}
+</style></head><body><main class="shell"><header><div class="kicker">Сценарий на вымышленных данных</div><h1>Торт «Малиновый день»</h1><p class="muted">Заказ DEMO-104 · Два изделия · Пример расчёта, планирования и приёмки. Это отдельная модель сценария, не скриншот рабочего CRM и не подключение к её API.</p></header>
+<div class="grid">
+<section class="card"><h2>1. Калькуляция</h2><p>Для заказа требуется 800 г малинового пюре. Изначально на складе 550 г.</p><p id="stock" class="num" aria-live="polite"></p><button id="supply" type="button">Добавить недостающие 250 г</button></section>
+<section class="card"><h2>2. Загрузка оборудования</h2><p>Смена 09:00–13:00. Закрашенная ячейка соответствует одному часу.</p><div>Печь · 09:00–11:00</div><div class="timeline" aria-hidden="true"><div class="slot used"></div><div class="slot used"></div><div class="slot"></div><div class="slot"></div></div><div>Миксер · 11:00–12:00</div><div class="timeline" aria-hidden="true"><div class="slot"></div><div class="slot"></div><div class="slot used"></div><div class="slot"></div></div><small>Печь: 2 ч / 4 ч · Миксер: 1 ч / 4 ч</small></section>
+<section class="card"><h2>3. Контроль качества</h2><p id="order-status" class="num" aria-live="polite"></p><div class="actions"><button id="complete" type="button">Завершить заказ</button><button id="approve" type="button">Принять по качеству</button></div><p id="feedback" class="note" role="status"></p><button id="reset" type="button">Начать заново</button></section>
+</div></main><script>
+"use strict";
+
+const initial = () => ({stock:550, approved:false, completed:false, message:""});
+const makeNext = (state, action) => {
+  if (action === "reset") return initial();
+  if (state.completed) return state;
+  if (action === "supply") return {...state, stock:800, message:"Недостающее сырьё добавлено в пример"};
+  if (action === "approve") return state.stock < 800
+    ? {...state, message:"Для демонстрационной приёмки сначала устраните нехватку"}
+    : {...state, approved:true, message:"Качество подтверждено"};
+  if (action === "complete") return state.approved && state.stock >= 800
+    ? {...state, completed:true, message:"Заказ завершён"}
+    : {...state, message:"Завершить заказ нельзя: нет положительной приёмки"};
+  return state;
+};
+let data = initial();
+const $ = id => document.getElementById(id);
+function render() {
+  const deficit = Math.max(0, 800 - data.stock);
+  $("stock").textContent = deficit ? `Нехватка: ${deficit} г` : "Сырья достаточно";
+  $("stock").className = deficit ? "num warn" : "num";
+  $("order-status").textContent = data.completed ? "Завершён" : "В производстве";
+  $("feedback").textContent = data.message;
+  $("supply").disabled = deficit === 0;
+  $("approve").disabled = data.approved || data.completed;
+  $("complete").disabled = data.completed;
+}
+for (const name of ["supply", "approve", "complete", "reset"]) {
+  $(name).addEventListener("click", () => { data = makeNext(data, name); render(); });
+}
+render();
+</script></body></html>
